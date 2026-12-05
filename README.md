@@ -3,13 +3,14 @@
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.143.3-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart%203.11%2B-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-3.4.1-EB5424)](https://xgboost.readthedocs.io/)
 [![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.9.1-F7931E?logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![Entity Framework Core](https://img.shields.io/badge/EF%20Core-8.0.8-512BD4)](https://learn.microsoft.com/en-us/ef/core/)
 
-**MEQYAS** is an industrial energy analytics platform built to monitor facility energy consumption, detect machine operational anomalies, forecast power quality risks, and support data-driven operational and financial decisions.
+**MEQYAS** is an end-to-end industrial energy analytics platform built to monitor facility energy consumption, detect machine operational anomalies, forecast power factor risks, simulate financial savings, and deliver actionable insights across backend, AI, and mobile clients.
 
-The repository is organized as a multi-module monorepo combining an **ASP.NET Core 8 Clean Architecture Backend**, a **FastAPI Machine Learning & Telemetry Intelligence Service**, and scoping documentation for the **Flutter Mobile Application** and **UI/UX Design** modules.
+The repository is organized as a multi-module monorepo combining an **ASP.NET Core 8 Clean Architecture Backend**, a **FastAPI Machine Learning & Telemetry Intelligence Service**, a **Flutter Cross-Platform Mobile Application**, and **UI/UX Design Documentation**.
 
 ---
 
@@ -28,6 +29,7 @@ The repository is organized as a multi-module monorepo combining an **ASP.NET Co
   - [Prerequisites](#prerequisites)
   - [Running the Backend (.NET 8)](#running-the-backend-net-8)
   - [Running the AI Service (FastAPI)](#running-the-ai-service-fastapi)
+  - [Running the Flutter App](#running-the-flutter-app)
 - [API Endpoints Summary](#api-endpoints-summary)
   - [Backend REST API (`MEQYAS.API`)](#backend-rest-api-meqyasapi)
   - [AI Inference API (`AI/main.py`)](#ai-inference-api-aimainpy)
@@ -38,12 +40,13 @@ The repository is organized as a multi-module monorepo combining an **ASP.NET Co
 
 ## Platform Overview
 
-Industrial facilities face recurring energy waste from machine idling, unplanned faults, and utility penalties caused by low power factor ($PF < 0.90$). **MEQYAS** addresses these challenges through:
+Industrial facilities face recurring energy waste from machine idling, unplanned faults, and utility penalties caused by low power factor ($PF < 0.90$). **MEQYAS** bridges raw telemetry and measurable business decisions through:
 
-- **Facility & Meter Management**: Hierarchical tracking of factories, energy meters, time-series readings, and energy tariffs.
-- **Alerting & Recommendations Domain**: Structured tracking of energy alerts, optimization recommendations, and financial savings simulations.
+- **Facility & Meter Management**: Hierarchical management of factories, energy meters, time-series readings, and energy tariffs.
 - **Machine Telemetry Anomaly Detection**: Unsupervised Isolation Forest model detecting abnormal operating states, active alarms, and power surges from machine telemetry.
 - **Predictive Power Factor Risk Forecasting**: Supervised XGBoost pipeline forecasting the probability of Power Factor dropping below `0.90` within a **3-hour lookahead window** from 3-phase electrical monitor readings.
+- **AI Orchestration, Alerts & Recommendations**: Backend analysis pipelines (`AnalysisController`, `PowerFactorController`) that run AI inference, persist `AnalysisRun` / `AnalysisResult` records, raise `EnergyAlert`s, track `Recommendation`s, and calculate `SavingsSimulation`s.
+- **Mobile Visualization & Decision Support**: Flutter application displaying analytics charts, power factor monitoring, anomaly alerts, financial impact, recommendations, and savings simulations.
 
 ---
 
@@ -52,15 +55,15 @@ Industrial facilities face recurring energy waste from machine idling, unplanned
 ```mermaid
 flowchart LR
     subgraph Clients
-        MOB["Flutter Mobile App<br/>(Planned)"]
+        MOB["Flutter Mobile App<br/>(Flutter/)"]
         SCADA["SCADA / Industrial Meters<br/>& CSV/Excel Exports"]
     end
 
     subgraph Backend["Backend — ASP.NET Core 8 (Clean Architecture)"]
-        API["MEQYAS.API<br/>Controllers & Swagger"]
+        API["MEQYAS.API<br/>9 Controllers & Swagger"]
         APP["MEQYAS.Application<br/>MediatR CQRS, AutoMapper,<br/>FluentValidation"]
         DOM["MEQYAS.Domain<br/>Entities & Enums"]
-        INF["MEQYAS.Infrastructure<br/>EF Core 8 + UnitOfWork"]
+        INF["MEQYAS.Infrastructure<br/>EF Core 8, UnitOfWork,<br/>AI HttpClients"]
         DB[("SQL Server<br/>AppDbContext")]
 
         API --> APP
@@ -81,7 +84,7 @@ flowchart LR
 
     MOB -->|"REST / JSON"| API
     SCADA -->|"Telemetry & Batch Files"| FA
-    API -.->|"AI Service Integration"| FA
+    INF -->|"HttpClient (AISettings / PowerFactorAISettings)"| FA
 ```
 
 ---
@@ -110,17 +113,25 @@ MEQYAS/
 │   └── README.md                       # Detailed AI module documentation
 │
 ├── Backend/                            # .NET 8 Clean Architecture solution (MEQYAS.sln)
-│   ├── MEQYAS.Domain/                  # Core entities & domain enums
-│   ├── MEQYAS.Application/             # CQRS handlers, DTOs, validators & mappings
-│   ├── MEQYAS.Infrastructure/          # EF Core DbContext, migrations & UnitOfWork
+│   ├── MEQYAS.Domain/                  # Core entities & domain enums (incl. Analysis entities)
+│   ├── MEQYAS.Application/             # CQRS handlers, DTOs, validators & AI interfaces
+│   ├── MEQYAS.Infrastructure/          # EF Core DbContext, migrations, UnitOfWork & AI services
 │   ├── MEQYAS.API/                     # Web API controllers, Swagger & startup config
 │   ├── MEQYAS.sln                      # Visual Studio solution file
 │   └── README.md                       # Backend module overview
 │
-├── Flutter/                            # Mobile application module (documentation & scope)
-│   └── README.md
+├── Flutter/                            # Cross-platform Flutter mobile application
+│   ├── lib/
+│   │   ├── Api/                        # Backend API client & models (PowerFactorApi)
+│   │   ├── Widgets/                    # Reusable UI cards, charts, headers & navigation
+│   │   ├── feature/pages/              # App screens (Dashboard, Anomalies, Power Factor, Simulator, etc.)
+│   │   └── main.dart                   # Application entrypoint
+│   ├── assets/                         # App visual assets
+│   ├── android/ ios/ web/ windows/ linux/ macos/
+│   ├── pubspec.yaml                    # Flutter package configuration
+│   └── README.md                       # Mobile module overview
 │
-├── UI-UX/                              # UI/UX design & handoff module (documentation & scope)
+├── UI-UX/                              # UI/UX design & handoff module
 │   └── README.md
 │
 ├── .gitignore
@@ -136,16 +147,16 @@ MEQYAS/
 Built with **ASP.NET Core 8** following **Clean Architecture** and **CQRS** (`MediatR`):
 
 - **Domain (`MEQYAS.Domain`)**:
-  - **Entities**: `Factory`, `EnergyMeter`, `EnergyReading`, `EnergyTariff`, `EnergyAlert`, `Recommendation`, `SavingsSimulation`.
-  - **Enums**: `AlertSeverity`, `AlertStatus`, `AlertType`, `MeterType`, `ReadingType`, `RecommendationStatus`.
+  - **Entities**: `Factory`, `EnergyMeter`, `EnergyReading`, `EnergyTariff`, `EnergyAlert`, `Recommendation`, `SavingsSimulation`, `AnalysisRun`, `AnalysisResult`.
+  - **Enums**: `AlertSeverity`, `AlertStatus`, `AlertType`, `AnalysisDataSource`, `AnalysisStatus`, `AnalysisType`, `MeterType`, `ReadingType`, `RecommendationStatus`.
 - **Application (`MEQYAS.Application`)**:
-  - Feature-sliced CQRS commands and queries for `Factories`, `EnergyMeters`, `EnergyReadings`, `EnergyTariffs`, and `EnergyAlerts`.
+  - Feature-sliced CQRS commands and queries for `Factories`, `EnergyMeters`, `EnergyReadings`, `EnergyTariffs`, `EnergyAlerts`, `Recommendations`, `SavingsSimulations`, `Analysis`, and `PowerFactor`.
   - Request validation via **FluentValidation**, object mapping via **AutoMapper**, and standardized response wrappers (`Response<T>`, `ResponseHandler`).
 - **Infrastructure (`MEQYAS.Infrastructure`)**:
-  - **Entity Framework Core 8** with **SQL Server** (`AppDbContext`) and initial schema migrations.
-  - Repository pattern (`GenericRepository<T>`) and `UnitOfWork` abstraction.
+  - **Entity Framework Core 8** with **SQL Server** (`AppDbContext`), migrations, `GenericRepository<T>`, and `UnitOfWork`.
+  - HTTP integration clients (`AIEnergyAnalysisService`, `PowerFactorAnalysisService`) and dataset services (`DemoDatasetService`, `PowerFactorDatasetService`) backed by `IMemoryCache`.
 - **API (`MEQYAS.API`)**:
-  - RESTful controllers with Swagger/OpenAPI documentation enabled in development.
+  - 9 RESTful controllers with Swagger/OpenAPI documentation.
 
 For more details, see [Backend/README.md](./Backend/README.md).
 
@@ -170,23 +181,20 @@ For full payload examples, model metrics, and CLI usage, see [AI/README.md](./AI
 
 ### 3. Mobile Application (`Flutter/`)
 
-Defines the planned cross-platform **Flutter** client responsible for:
+Cross-platform **Flutter** client (`meqyas`, Dart SDK `^3.11.5`) located in `Flutter/`:
 
-- Real-time energy consumption dashboards
-- Machine monitoring and operational status views
-- Energy anomaly alert notifications
-- Financial impact visualization and efficiency recommendations
-- Integration with the MEQYAS Backend API
+- **Screens (`Flutter/lib/feature/pages/`)**: Login, Home dashboard, Factory onboarding & management (`Your_factories`, `add_yourfactory`), Energy configuration & production info, Analytics & Reports, AI Energy Insights & Analysis Results, Power Factor monitoring (`PowerFactor.dart`), Anomalies & Alerts (`AlertsPage`, `anomalies_screen`, `Anomaly Details`), Financial Impact, Savings Simulator (`simulator.dart`), Recommendations & Details, and Settings.
+- **API Integration & Visualization**: Connects to the Backend API (`PowerFactorService` via `http`) and renders interactive charts with `fl_chart` and file selection with `file_picker`.
 
-See [Flutter/README.md](./Flutter/README.md). *(Currently scoped via module documentation; application source is not yet initialized in this repository.)*
+See [Flutter/README.md](./Flutter/README.md) and [Flutter/pubspec.yaml](./Flutter/pubspec.yaml).
 
 ---
 
 ### 4. UI/UX Design (`UI-UX/`)
 
-Defines the design workflow and deliverables including user research, user flows, wireframes, high-fidelity UI designs, design system tokens, and Flutter handoff specifications.
+Contains design documentation and handoff standards covering user research, user flows, wireframes, high-fidelity UI designs, design system tokens, and Flutter handoff specifications.
 
-See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module documentation.)*
+See [UI-UX/README.md](./UI-UX/README.md).
 
 ---
 
@@ -196,7 +204,7 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
 |---|---|
 | **Backend** | .NET 8.0, ASP.NET Core Web API, Entity Framework Core 8.0.8, SQL Server, MediatR 14.2.0, AutoMapper 16.2.0, FluentValidation 12.2.0, Swashbuckle (Swagger) 6.6.2 |
 | **AI / ML** | Python 3.10+, FastAPI 0.143.3, Uvicorn 0.54.0, Pydantic 2.14.1, Scikit-Learn 1.9.1, XGBoost 3.4.1, Pandas 3.0.6, NumPy 2.5.4, SciPy 1.18.1, Joblib 1.6.0 |
-| **Mobile (Planned)** | Flutter / Dart |
+| **Mobile** | Flutter (Dart SDK ^3.11.5), `http`, `fl_chart`, `file_picker`, `cupertino_icons` |
 | **Deployment** | Vercel Serverless (`AI/app.py`, `AI/vercel.json`) |
 
 ---
@@ -206,8 +214,9 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
 ### Prerequisites
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
-- [SQL Server](https://www.microsoft.com/en-us/sql-server) (LocalDB, Express, or containerized instance)
+- [SQL Server](https://www.microsoft.com/en-us/sql-server) (or remote/local SQL Server instance)
 - [Python 3.10+](https://www.python.org/downloads/)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (with Dart `^3.11.5`)
 
 ---
 
@@ -218,9 +227,9 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
    cd Backend
    ```
 
-2. Configure the SQL Server connection string (`DefaultConnection`) in `Backend/MEQYAS.API/appsettings.Development.json` (gitignored) or using .NET User Secrets:
+2. Configure `ConnectionStrings:DefaultConnection`, `AISettings:BaseUrl`, and `PowerFactorAISettings:BaseUrl` in `Backend/MEQYAS.API/appsettings.Development.json` or via .NET User Secrets:
    ```bash
-   dotnet user-secrets --project MEQYAS.API set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=MeqyasDb;Trusted_Connection=True;TrustServerCertificate=True;"
+   dotnet user-secrets --project MEQYAS.API set "ConnectionStrings:DefaultConnection" "YOUR_SQL_SERVER_CONNECTION_STRING"
    ```
 
 3. Apply Entity Framework Core database migrations:
@@ -234,7 +243,7 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
    dotnet run --project MEQYAS.API
    ```
 
-5. Open Swagger UI in development mode:
+5. Open Swagger UI:
    - HTTP: `http://localhost:5155/swagger`
    - HTTPS: `https://localhost:7026/swagger`
 
@@ -259,20 +268,31 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
    source .venv/bin/activate
    ```
 
-3. Install dependencies:
+3. Install dependencies and start the FastAPI server:
    ```bash
    pip install -r requirements.txt
-   ```
-
-4. Start the FastAPI server:
-   ```bash
    uvicorn main:app --host 0.0.0.0 --port 8000 --reload
    ```
    *(Or run `python main.py` directly.)*
 
-5. Access interactive API documentation:
+4. Access interactive API documentation:
    - **Swagger UI**: `http://localhost:8000/docs`
    - **ReDoc**: `http://localhost:8000/redoc`
+
+---
+
+### Running the Flutter App
+
+1. Navigate to the `Flutter` directory:
+   ```bash
+   cd Flutter
+   ```
+
+2. Fetch packages and run on a connected device or emulator:
+   ```bash
+   flutter pub get
+   flutter run
+   ```
 
 ---
 
@@ -282,11 +302,15 @@ See [UI-UX/README.md](./UI-UX/README.md). *(Currently scoped via module document
 
 | Resource | Base Route | Supported Operations |
 |---|---|---|
+| **Analysis** | `/api/Analysis` | `POST /demo` (runs AI anomaly analysis demo pipeline) |
+| **Power Factor** | `/api/PowerFactor` | `POST /run-analysis` (runs AI Power Factor risk analysis pipeline) |
 | **Factories** | `/api/Factories` | `GET` all, `GET /{id}`, `POST` create, `PUT /{id}` update, `PATCH /{id}/deactivate` |
 | **Energy Meters** | `/api/EnergyMeters` | `GET` all, `GET /{id}`, `GET /factory/{factoryId}`, `POST` create, `PUT /{id}` update, `PATCH /{id}/deactivate` |
 | **Energy Readings** | `/api/EnergyReadings` | `GET /GetAll`, `GET /GetById/{id}`, `GET /GetByMeterId/{energyMeterId}`, `GET /GetByDateRange/{energyMeterId}`, `POST /Create` |
 | **Energy Tariffs** | `/api/EnergyTariffs` | `GET /GetAll`, `GET /GetById/{id}`, `GET /GetByFactoryId/{factoryId}`, `POST /Create`, `PUT /Update/{id}` |
-| **Energy Alerts** | `/api/EnergyAlerts` | `GET` all, `GET /{id}`, `GET /factory/{factoryId}`, `POST` create, `PUT /{id}` update, `DELETE /{id}` |
+| **Energy Alerts** | `/api/EnergyAlerts` | `GET` all, `GET /{id}`, `GET /factory/{factoryId}`, `GET /ai-anomalies`, `POST` create, `PUT /{id}` update, `DELETE /{id}` |
+| **Recommendations** | `/api/Recommendations` | `GET` all, `GET /{id}`, `GET /factory/{factoryId}`, `POST` create, `PUT` update, `DELETE /{id}` |
+| **Savings Simulations** | `/api/SavingsSimulations` | `GET` all, `GET /{id}`, `GET /factory/{factoryId}`, `POST` create, `PUT /{id}` update, `DELETE /{id}` |
 
 ### AI Inference API (`AI/main.py`)
 
@@ -321,9 +345,15 @@ From the `Backend/` directory:
 dotnet build MEQYAS.sln
 ```
 
+### Flutter Tests
+From the `Flutter/` directory:
+```bash
+flutter test
+```
+
 ---
 
 ## Deployment Notes
 
 - **AI Service (Vercel Serverless)**: Configured via [AI/vercel.json](./AI/vercel.json) and [AI/app.py](./AI/app.py), excluding raw datasets, notebooks, tests, and markdown files via `.vercelignore` and `excludeFiles` to keep the serverless bundle compact while retaining `AI/model/` artifacts.
-- **Environment Configuration**: Local `.env` files, `appsettings.Development.json`, and `secrets.json` are excluded from version control in [.gitignore](./.gitignore).
+- **Environment Configuration**: Local `.env` files, `appsettings.Development.json`, and `secrets.json` are excluded from version control in [.gitignore](./.gitignore). Never commit database passwords or private API secrets to source control.
